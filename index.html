@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sim ou Não — Vitin</title>
+<style>
+:root{
+--bg:#0f1724;
+--card:#0b1220;
+--accent:#0ea5ff;
+--text:#e6eef8;
+}
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+background: linear-gradient(135deg, #071226 0%, #0b1b33 100%);
+color:var(--text);
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.card{
+width:min(920px, 95%);
+height:70vh;
+background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+border-radius:14px;
+box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+padding:28px;
+position:relative;
+overflow:hidden;
+}
+
+h1{
+margin:0 0 18px 0;
+font-size:1.6rem;
+letter-spacing:0.2px;
+}
+p.sub{
+margin:0 0 24px 0;
+opacity:0.8;
+}
+
+.area{
+position:relative;
+width:100%;
+height:calc(100% - 80px);
+border-radius:10px;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+/* botão base */
+button.btn{
+cursor:pointer;
+border:0;
+padding:14px 22px;
+border-radius:10px;
+font-weight:600;
+font-size:1rem;
+transition: transform 180ms ease, box-shadow 180ms ease;
+box-shadow: 0 6px 18px rgba(2,6,23,0.45);
+user-select:none;
+position:relative;
+}
+
+button.btn:active{ transform: scale(0.98); }
+
+/* Sim */
+#btnYes{
+background:linear-gradient(90deg,#22c55e, #16a34a);
+color:white;
+}
+
+/* Não — será posicionado absolute para fugir */
+#btnNo{
+position:absolute;
+background:linear-gradient(90deg,#ef4444, #dc2626);
+color:white;
+left: calc(50% + 120px);
+top: 50%;
+transform: translate(-50%, -50%);
+transition: left 300ms ease, top 300ms ease;
+white-space:nowrap;
+}
+
+/* dica abaixo */
+.hint{
+position:absolute;
+left:20px;
+bottom:18px;
+opacity:0.6;
+font-size:0.88rem;
+}
+
+@media (max-width:540px){
+#btnNo{ left: calc(50% + 90px); padding:10px 14px }
+button.btn{ padding:10px 14px; font-size:0.95rem }
+}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Me da um beijo?</h1>
+
+
+<div class="area" id="area">
+<!-- botão Sim fixo -->
+<button id="btnYes" class="btn" style="z-index:2; margin-right:24px;">
+Sim
+</button>
+
+<!-- botão Não vai se mover (pos absolute) -->
+<button id="btnNo" class="btn" aria-label="Botão Não">
+Não
+</button>
+
+<div class="hint">.</div>
+</div>
+</div>
+
+<script>
+(function(){
+const area = document.getElementById('area');
+const btnNo = document.getElementById('btnNo');
+const btnYes = document.getElementById('btnYes');
+
+// flag: enquanto true, o "Não" foge
+let avoids = true;
+
+// posicionamento inicial do "Não" (centralizado à direita)
+function centerNo(){
+// já setado no CSS; opcional ajustar
+}
+
+// função para mover o botão "Não" para posição aleatória dentro da area
+function moveNoRandomly(strong=false){
+if(!avoids) return;
+const rect = area.getBoundingClientRect();
+const btnRect = btnNo.getBoundingClientRect();
+
+// margem para não colar nas bordas
+const margin = 10;
+
+const maxX = rect.width - btnRect.width - margin;
+const maxY = rect.height - btnRect.height - margin;
+
+// gerar valores aleatórios
+// se strong === true (quando usuário clicou), faz movimento mais longe
+const randX = Math.random() * maxX;
+const randY = Math.random() * maxY;
+
+// aplicar posição relativa à area (area é position:relative)
+btnNo.style.left = `${randX}px`;
+btnNo.style.top = `${randY}px`;
+}
+
+// quando o ponteiro entra no botão "Não" -> foge
+btnNo.addEventListener('mouseenter', (e) => {
+moveNoRandomly(false);
+});
+
+// se o usuário clicar no "Não", move com mais força (impulsão)
+btnNo.addEventListener('click', (e) => {
+if(!avoids) {
+// permitido clicar no "Não" depois que o "Sim" foi apertado
+alert('Você clicou em "Não" depois de ter clicado em "Sim".');
+return;
+}
+// impede qualquer ação default
+e.preventDefault();
+// movimento "forte" (duas trocas rápidas)
+moveNoRandomly(true);
+setTimeout(() => moveNoRandomly(true), 160);
+});
+
+// quando clicar sim -> desativa fuga e centraliza os botões
+btnYes.addEventListener('click', (e) => {
+avoids = false;
+
+// centralizar "Não" ao lado do "Sim"
+const simRect = btnYes.getBoundingClientRect();
+const areaRect = area.getBoundingClientRect();
+
+// calcular posição para colocar o "Não" à direita do "Sim"
+// convertendo coordenadas da viewport para coordenadas da area
+const leftInArea = (simRect.left - areaRect.left) + simRect.width + 12;
+const topInArea = (simRect.top - areaRect.top) + (simRect.height/2) - (btnNo.getBoundingClientRect().height/2);
+
+// limites
+const margin = 8;
+const maxLeft = areaRect.width - btnNo.getBoundingClientRect().width - margin;
+const maxTop = areaRect.height - btnNo.getBoundingClientRect().height - margin;
+
+const finalLeft = Math.min(Math.max(leftInArea, margin), maxLeft);
+const finalTop = Math.min(Math.max(topInArea, margin), maxTop);
+
+btnNo.style.left = finalLeft + "px";
+btnNo.style.top = finalTop + "px";
+
+// pequeno feedback
+btnYes.disabled = true;
+btnYes.textContent = "Aprovado ✓";
+setTimeout(() => {
+alert('Você clicou em "Sim". Agora o "Não" não vai mais fugir.');
+}, 150);
+});
+
+// ajustar posição caso a janela seja redimensionada
+window.addEventListener('resize', () => {
+// se estiver fugindo, assegura que o botão continue dentro da área
+if(avoids){
+moveNoRandomly(false);
+} else {
+// reposiciona relativamente ao Sim
+// (para evitar ficar fora após redimensionamento)
+const simRect = btnYes.getBoundingClientRect();
+const areaRect = area.getBoundingClientRect();
+const leftInArea = (simRect.left - areaRect.left) + simRect.width + 12;
+const topInArea = (simRect.top - areaRect.top) + (simRect.height/2) - (btnNo.getBoundingClientRect().height/2);
+
+const margin = 8;
+const maxLeft = areaRect.width - btnNo.getBoundingClientRect().width - margin;
+const maxTop = areaRect.height - btnNo.getBoundingClientRect().height - margin;
+
+const finalLeft = Math.min(Math.max(leftInArea, margin), maxLeft);
+const finalTop = Math.min(Math.max(topInArea, margin), maxTop);
+
+btnNo.style.left = finalLeft + "px";
+btnNo.style.top = finalTop + "px";
+}
+});
+
+// executar um pequeno movimento inicial para "sair" do centro
+setTimeout(() => {
+if(avoids) moveNoRandomly(false);
+}, 600);
+
+})();
+</script>
+</body>
+</html>
